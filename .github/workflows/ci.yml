@@ -74,6 +74,10 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
+      # Unsigned. Catches shrinking (R8) errors before merge, since the debug build is not shrunk.
+      - name: Check release build
+        run: ./gradlew assembleRelease
+
   # Replaces the APK on the rolling "latest-build" pre-release, so its download link never changes.
   publish-latest:
     needs: build

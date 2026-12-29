@@ -53,3 +53,10 @@ runs:
         apksigner="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)"
         "$apksigner" verify --print-certs "dist/$APK_NAME"
         echo "apk-path=dist/$APK_NAME" >> "$GITHUB_OUTPUT"
+
+    # Needed to read crash traces from this build, because R8 shortens the class names.
+    - uses: actions/upload-artifact@v4
+      with:
+        name: r8-mapping
+        path: app/build/outputs/mapping/release/mapping.txt
+        if-no-files-found: error

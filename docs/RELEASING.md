@@ -9,6 +9,8 @@
 
 `versionCode` is the number of commits, so it goes up by itself.
 
+Published APKs are shrunk, which shortens class names in crash traces. To read one, download the `r8-mapping` artifact from the same workflow run and pass it to `retrace`. GitHub deletes artifacts after 90 days by default.
+
 ## Signing key (one-time setup)
 
 Every published APK must be signed with the same key, or Android refuses to install it over the previous version. Create the key on your own computer, outside the repository:
