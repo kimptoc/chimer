@@ -17,3 +17,8 @@ local.properties
 
 # OS
 .DS_Store
+
+# Signing keys
+*.p12
+*.jks
+*.keystore

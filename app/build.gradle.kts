@@ -4,6 +4,10 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// Set by CI (.github/actions/build-signed-apk). Local and PR builds leave these unset.
+fun env(name: String): String? = System.getenv(name)?.takeIf { it.isNotBlank() }
+val signingKeystore = env("SIGNING_KEYSTORE_FILE")
+
 android {
     namespace = "net.kimptoc.timerwithauto"
     compileSdk = 36
@@ -12,12 +16,24 @@ android {
         applicationId = "net.kimptoc.timerwithauto"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = env("VERSION_CODE")?.toInt() ?: 1
+        versionName = env("VERSION_NAME") ?: "0.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
+        }
+    }
+
+    signingConfigs {
+        if (signingKeystore != null) {
+            create("release") {
+                storeFile = file(signingKeystore)
+                storeType = "PKCS12"
+                storePassword = env("SIGNING_KEYSTORE_PASSWORD")
+                keyAlias = "chimer"
+                keyPassword = env("SIGNING_KEYSTORE_PASSWORD")
+            }
         }
     }
 
@@ -27,6 +43,7 @@ android {
         }
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
