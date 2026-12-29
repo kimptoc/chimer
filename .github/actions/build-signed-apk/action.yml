@@ -43,7 +43,7 @@ runs:
       run: |
         set -euo pipefail
         trap 'rm -f "$SIGNING_KEYSTORE_FILE"' EXIT
-        printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$SIGNING_KEYSTORE_FILE"
+        (umask 077; printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$SIGNING_KEYSTORE_FILE")
         VERSION_CODE="$(git rev-list --count HEAD)"
         export VERSION_CODE
         chmod +x gradlew

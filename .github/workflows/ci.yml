@@ -118,6 +118,14 @@ jobs:
           APK: ${{ steps.apk.outputs.apk-path }}
         run: |
           set -euo pipefail
+          # Runs can finish out of order, so never replace a newer build with an older one.
+          if git fetch --force origin refs/tags/latest-build:refs/tags/latest-build 2> /dev/null; then
+            published="$(git rev-parse 'latest-build^{commit}')"
+            if [ "$published" != "$GITHUB_SHA" ] && git merge-base --is-ancestor "$GITHUB_SHA" "$published"; then
+              echo "::notice::Skipped: a newer build ($published) is already published."
+              exit 0
+            fi
+          fi
           notes="Built automatically from the newest commit on main ($GITHUB_SHA)."
           if gh release view latest-build > /dev/null 2>&1; then
             gh release upload latest-build "$APK" --clobber
