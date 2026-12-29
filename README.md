@@ -11,6 +11,12 @@ A simple Android countdown-timer app — chimes when time's up, and adapts the c
 - Survives the app being killed and the device being rebooted
 - **When Android Auto is connected**, the timer switches to a shorter, distinct chime and auto-stops after 15 seconds instead of 2 minutes. There is no in-car screen — see "Android Auto" below.
 
+## Install
+
+On an Android 10+ phone, download [chimer.apk](https://github.com/kimptoc/chimer/releases/download/latest-build/chimer.apk) and open it. Android asks you to allow installs from your browser the first time. The link always gives the newest build from `main`; numbered versions are on the [Releases page](https://github.com/kimptoc/chimer/releases).
+
+Later downloads install over the old version and keep your timers. If you already have a copy from Android Studio or the CI `app-debug` artifact, uninstall it first, because it is signed with a different key.
+
 ## Tech stack
 
 - Kotlin, Jetpack Compose, AndroidX Car App Library (only for `CarConnection`, to detect Android Auto)
@@ -48,6 +54,7 @@ Instead, the app uses `androidx.car.app.connection.CarConnection` to detect when
 - `docs/superpowers/specs/2026-05-13-timer-with-auto-design.md` — design spec
 - `docs/superpowers/plans/2026-05-13-timer-with-auto-implementation.md` — full implementation plan (20 tasks)
 - `docs/MANUAL_SMOKE_TESTS.md` — manual smoke test checklist
+- `docs/RELEASING.md` — signing key setup and how to publish a version
 
 ## How this was built
 

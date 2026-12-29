@@ -1,0 +1,55 @@
+name: Build signed APK
+description: >
+  Builds the release APK signed with the key from the repository secrets.
+  The checkout must use fetch-depth 0, because versionCode is the commit count.
+
+inputs:
+  keystore-base64:
+    description: Base64 of the PKCS12 keystore
+    required: true
+  keystore-password:
+    description: Password of the keystore and its key
+    required: true
+  version-name:
+    description: versionName for the APK. Empty keeps the default from build.gradle.kts
+    default: ''
+  apk-name:
+    description: File name for the finished APK
+    required: true
+
+outputs:
+  apk-path:
+    description: Path of the signed APK
+    value: ${{ steps.build.outputs.apk-path }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: '17'
+
+    - uses: gradle/actions/setup-gradle@v4
+
+    - id: build
+      shell: bash
+      env:
+        KEYSTORE_BASE64: ${{ inputs.keystore-base64 }}
+        SIGNING_KEYSTORE_PASSWORD: ${{ inputs.keystore-password }}
+        SIGNING_KEYSTORE_FILE: ${{ runner.temp }}/chimer-release.p12
+        VERSION_NAME: ${{ inputs.version-name }}
+        APK_NAME: ${{ inputs.apk-name }}
+      run: |
+        set -euo pipefail
+        trap 'rm -f "$SIGNING_KEYSTORE_FILE"' EXIT
+        (umask 077; printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$SIGNING_KEYSTORE_FILE")
+        VERSION_CODE="$(git rev-list --count HEAD)"
+        export VERSION_CODE
+        chmod +x gradlew
+        ./gradlew assembleRelease
+        mkdir -p dist
+        cp app/build/outputs/apk/release/app-release.apk "dist/$APK_NAME"
+        apksigner="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)"
+        "$apksigner" verify --print-certs "dist/$APK_NAME"
+        echo "apk-path=dist/$APK_NAME" >> "$GITHUB_OUTPUT"

@@ -73,3 +73,66 @@ jobs:
           name: app-debug
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
+  # Replaces the APK on the rolling "latest-build" pre-release, so its download link never changes.
+  publish-latest:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-latest
+
+    steps:
+      - name: Check for signing secrets
+        id: signing
+        env:
+          KEYSTORE: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE" ] && [ -n "$PASSWORD" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::APK not published: the signing secrets are not set. See docs/RELEASING.md."
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.signing.outputs.available == 'true'
+        with:
+          fetch-depth: 0
+
+      - name: Build signed APK
+        id: apk
+        if: steps.signing.outputs.available == 'true'
+        uses: ./.github/actions/build-signed-apk
+        with:
+          keystore-base64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          keystore-password: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
+          apk-name: chimer.apk
+
+      - name: Publish to the latest-build pre-release
+        if: steps.signing.outputs.available == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK: ${{ steps.apk.outputs.apk-path }}
+        run: |
+          set -euo pipefail
+          # Runs can finish out of order, so never replace a newer build with an older one.
+          if git fetch --force origin refs/tags/latest-build:refs/tags/latest-build 2> /dev/null; then
+            published="$(git rev-parse 'latest-build^{commit}')"
+            if [ "$published" != "$GITHUB_SHA" ] && git merge-base --is-ancestor "$GITHUB_SHA" "$published"; then
+              echo "::notice::Skipped: a newer build ($published) is already published."
+              exit 0
+            fi
+          fi
+          notes="Built automatically from the newest commit on main ($GITHUB_SHA)."
+          if gh release view latest-build > /dev/null 2>&1; then
+            gh release upload latest-build "$APK" --clobber
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/latest-build" \
+              -f sha="$GITHUB_SHA" -F force=true --silent
+            gh release edit latest-build --notes "$notes"
+          else
+            gh release create latest-build "$APK" --prerelease --target "$GITHUB_SHA" \
+              --title "Latest build" --notes "$notes"
+          fi
