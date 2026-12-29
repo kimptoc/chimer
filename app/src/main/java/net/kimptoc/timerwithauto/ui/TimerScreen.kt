@@ -176,7 +176,8 @@ private fun DurationChips(title: String, durations: List<Int>, onSelect: (Int) -
         items(durations) { mins ->
             AssistChip(
                 onClick = { onSelect(mins) },
-                label = { Text("$mins") },
+                label = { Text("$mins", fontSize = 20.sp) },
+                modifier = Modifier.height(48.dp),
             )
         }
     }
